@@ -1,0 +1,168 @@
+zabbix_export:
+  version: '7.0'
+
+  template_groups:
+    - uuid: 7e45f3a0cde64a4b8ec4a9d197a0f001
+      name: Templates/Power
+
+  templates:
+    - uuid: 6b2f7c401e904f95a4c68ddc96a1f001
+      template: 'Template Tripp Lite PDUMH20ATNET SNMP'
+      name: 'Template Tripp Lite PDUMH20ATNET SNMP'
+      description: 'SNMP template for Tripp Lite PDUMH20ATNET / PowerAlert. Discovers and monitors 16 switched outlets.'
+      groups:
+        - name: Templates/Power
+
+      items:
+        - uuid: 1111111111114f11a111111111111001
+          name: 'SNMP availability'
+          type: INTERNAL
+          key: 'zabbix[host,snmp,available]'
+          delay: 1m
+          history: 7d
+          trends: '0'
+          valuemap:
+            name: 'SNMP availability'
+
+        - uuid: 1111111111114f11a111111111111002
+          name: 'System description'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.1.0
+          key: system.descr
+          delay: 1h
+          history: 30d
+          trends: '0'
+          value_type: TEXT
+
+        - uuid: 1111111111114f11a111111111111003
+          name: 'System uptime'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.3.0
+          key: system.uptime
+          delay: 5m
+          history: 30d
+          units: uptime
+          value_type: UNSIGNED
+
+        - uuid: 1111111111114f11a111111111111004
+          name: 'System name'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.5.0
+          key: system.name
+          delay: 1h
+          history: 30d
+          trends: '0'
+          value_type: CHAR
+
+        - uuid: 1111111111114f11a111111111111005
+          name: 'PDU manufacturer'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.850.1.1.1.2.1.4.1
+          key: tripplite.manufacturer
+          delay: 1h
+          history: 30d
+          trends: '0'
+          value_type: CHAR
+
+        - uuid: 1111111111114f11a111111111111006
+          name: 'PDU model'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.850.1.1.1.2.1.5.1
+          key: tripplite.model
+          delay: 1h
+          history: 30d
+          trends: '0'
+          value_type: CHAR
+
+        - uuid: 1111111111114f11a111111111111007
+          name: 'PDU device family'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.850.1.1.1.2.1.6.1
+          key: tripplite.device.family
+          delay: 1h
+          history: 30d
+          trends: '0'
+          value_type: CHAR
+
+      discovery_rules:
+        - uuid: 2222222222224f22a222222222222001
+          name: 'PDU outlet discovery'
+          type: SNMP_AGENT
+          key: tripplite.outlet.discovery
+          delay: 1h
+          snmp_oid: 'discovery[{#OUTLETINDEX},1.3.6.1.4.1.850.1.1.3.4.3.3.1.1.1.1,{#OUTLETNAME},1.3.6.1.4.1.850.1.1.3.4.3.3.1.1.2.1]'
+
+          item_prototypes:
+            - uuid: 3333333333334f33a333333333333001
+              name: 'Outlet {#OUTLETINDEX}: Name'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.850.1.1.3.4.3.3.1.1.2.1.{#OUTLETINDEX}'
+              key: 'tripplite.outlet.name[{#OUTLETINDEX}]'
+              delay: 1h
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+
+            - uuid: 3333333333334f33a333333333333002
+              name: 'Outlet {#OUTLETINDEX}: Current state'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.850.1.1.3.4.3.3.1.1.16.1.{#OUTLETINDEX}'
+              key: 'tripplite.outlet.state[{#OUTLETINDEX}]'
+              delay: 1m
+              history: 30d
+              trends: 90d
+              value_type: UNSIGNED
+              valuemap:
+                name: 'Tripp Lite outlet state'
+
+            - uuid: 3333333333334f33a333333333333003
+              name: 'Outlet {#OUTLETINDEX}: Desired state'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.850.1.1.3.4.3.3.1.1.17.1.{#OUTLETINDEX}'
+              key: 'tripplite.outlet.desired_state[{#OUTLETINDEX}]'
+              delay: 5m
+              history: 30d
+              trends: 90d
+              value_type: UNSIGNED
+              valuemap:
+                name: 'Tripp Lite outlet state'
+
+            - uuid: 3333333333334f33a333333333333004
+              name: 'Outlet {#OUTLETINDEX}: Pending action'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.850.1.1.3.4.3.3.1.1.18.1.{#OUTLETINDEX}'
+              key: 'tripplite.outlet.pending_action[{#OUTLETINDEX}]'
+              delay: 5m
+              history: 30d
+              trends: 90d
+              value_type: UNSIGNED
+
+          trigger_prototypes:
+            - uuid: 4444444444444f44a444444444444001
+              expression: 'last(/Template Tripp Lite PDUMH20ATNET SNMP/tripplite.outlet.state[{#OUTLETINDEX}])=0'
+              name: '{HOST.NAME}: Outlet {#OUTLETINDEX} is OFF'
+              priority: WARNING
+
+            - uuid: 4444444444444f44a444444444444002
+              expression: 'last(/Template Tripp Lite PDUMH20ATNET SNMP/tripplite.outlet.state[{#OUTLETINDEX}])<>last(/Template Tripp Lite PDUMH20ATNET SNMP/tripplite.outlet.desired_state[{#OUTLETINDEX}])'
+              name: '{HOST.NAME}: Outlet {#OUTLETINDEX} current state does not match desired state'
+              priority: AVERAGE
+
+      valuemaps:
+        - uuid: 5555555555554f55a555555555555001
+          name: 'SNMP availability'
+          mappings:
+            - value: '0'
+              newvalue: 'Unavailable'
+            - value: '1'
+              newvalue: 'Available'
+            - value: '2'
+              newvalue: 'Unknown'
+
+        - uuid: 5555555555554f55a555555555555002
+          name: 'Tripp Lite outlet state'
+          mappings:
+            - value: '0'
+              newvalue: 'Off'
+            - value: '1'
+              newvalue: 'On'
